@@ -46,6 +46,8 @@ LINE = (
 )
 
 MAX_CHARS = 200
+# The gate's rule, in one place: one line of 1 to 200 characters.
+GATE_MIN_CHARS = 1
 
 
 def validate(line: str) -> None:
@@ -54,16 +56,21 @@ def validate(line: str) -> None:
     A line that runs past 200 characters, breaks across lines, or
     carries only whitespace is listed with 0 and never goes before
     the judge, so the line is checked against the gate before it is
-    written.
+    written. The checks run in this order on purpose: the
+    whitespace-only case first (a line of spaces is padded AND empty,
+    and the empty verdict is the informative one), then padding, then
+    length, then line breaks, then control characters.
     """
-    if not line or line.strip() != line:
-        raise ValueError("entry must not be empty or padded with whitespace")
+    if not line.strip():
+        raise ValueError("entry must not be empty or only whitespace")
+    if len(line) < GATE_MIN_CHARS:
+        raise ValueError("entry must be at least 1 character")
+    if line.strip() != line:
+        raise ValueError("entry must not be padded with whitespace")
     if len(line) > MAX_CHARS:
         raise ValueError("entry must be at most 200 characters")
     if "\n" in line or "\r" in line:
         raise ValueError("entry must be a single line")
-    if not line.strip():
-        raise ValueError("entry must not be only whitespace")
     if any(ord(ch) < 0x20 and ch not in "\t" for ch in line):
         raise ValueError("entry must not hold control characters")
     line.encode("utf-8")
